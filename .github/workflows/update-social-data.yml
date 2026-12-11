@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - name: Checkout
         uses: actions/checkout@v6
@@ -43,6 +43,15 @@ jobs:
         with:
           path: '.'
 
+      # The artifact is uploaded in the step above, but the deployment API occasionally
+      # answers "Found 0 artifact(s)" for a single run even though the artifact exists.
+      # That is a service-side flake, not a build failure, so deploy twice before the
+      # run is allowed to go red.
       - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Retry Pages deploy once
+        id: deploy_retry
+        if: failure() && steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
