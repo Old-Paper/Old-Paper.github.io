@@ -88,8 +88,11 @@
       }
       const status = socialRoot.querySelector('[data-social-status]');
       if (status) {
-        status.textContent = '每小时同步';
-        status.title = `数据更新于 ${new Date(data.updatedAt).toLocaleString('zh-CN')}`;
+        const updated = new Date(data.updatedAt ?? NaN);
+        const valid = Number.isFinite(updated.getTime()) && updated.getTime() <= Date.now();
+        const date = valid ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(updated) : '';
+        status.textContent = valid ? `数据版本 · ${date}` : '数据时间未核实';
+        if (valid) status.title = `数据版本时间（北京时间）：${date}`;
       }
     };
     loadSocialData().catch(() => {
